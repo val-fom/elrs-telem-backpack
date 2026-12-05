@@ -1,0 +1,4 @@
+# Code style for this repo. clangd / VS Code use it for format-on-save,
+# so the editor and the existing code agree. Manual run: clang-format -i <file>
+BasedOnStyle: Google
+AllowShortFunctionsOnASingleLine: Empty
