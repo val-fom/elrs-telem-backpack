@@ -4,9 +4,12 @@
 #include <stdio.h>
 #include <string.h>
 
+#include <string>
 
 #include "crsf.h"
+#include "geojson.h"
 #include "msp_v2.h"
+#include "track.h"
 
 static int failures = 0;
 #define CHECK(cond)                                                   \
@@ -118,10 +121,48 @@ static void testErrors() {
   CHECK(roundTrip(0x29, unk, 1, t) == crsf::DecodeResult::Unknown);
 }
 
+static void emitTo(const char *s, void *ctx) { ((std::string *)ctx)->append(s); }
+
+static void testTrackAndGeoJson() {
+  Track *track = new Track();
+  crsf::Gps g;
+  g.sats = 3;  // not usable yet
+  g.lat = 50.45; g.lon = 30.52;
+  CHECK(!track->add(g, 0));
+  g.sats = 10;
+  CHECK(track->add(g, 0));
+  CHECK(!track->add(g, 100));  // did not move
+  g.lat += 0.0001;             // ~11 m north
+  CHECK(track->add(g, 200));
+  CHECK(track->size() == 2);
+  NEAR(Track::distanceM(50.45, 30.52, 50.4501, 30.52), 11.1, 0.2);
+
+  crsf::Telemetry t;
+  t.gps = g;
+  t.tGps = 200;
+  strcpy(t.flightMode, "ACRO");
+  std::string out;
+  writeLiveGeoJson(t, *track, 1200, emitTo, &out);
+  CHECK(out.find("\"LineString\"") != std::string::npos);
+  CHECK(out.find("\"name\":\"Home\"") != std::string::npos);
+  CHECK(out.find("[30.5200000,50.4501000,0]") != std::string::npos);
+  CHECK(out.find("\"age_s\":1") != std::string::npos);
+  printf("geojson sample: %.160s...\n", out.c_str());
+
+  for (int i = 0; i < 2500; ++i) {  // ring buffer wrap
+    g.lat += 0.0001;
+    track->add(g, 300 + i);
+  }
+  CHECK(track->size() == Track::CAPACITY);
+  NEAR(track->at(track->size() - 1).lat, g.lat, 1e-4);
+  delete track;
+}
+
 int main() {
   testGps();
   testBatteryAttitudeLinkMode();
   testErrors();
+  testTrackAndGeoJson();
   if (failures) {
     printf("%d check(s) failed\n", failures);
     return 1;
