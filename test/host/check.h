@@ -5,12 +5,12 @@
 
 static int g_failures = 0;
 
-#define CHECK(cond)                                              \
-  do {                                                           \
-    if (!(cond)) {                                               \
-      printf("FAIL %s:%d  %s\n", __FILE__, __LINE__, #cond);     \
-      ++g_failures;                                              \
-    }                                                            \
+#define CHECK(cond)                                          \
+  do {                                                       \
+    if (!(cond)) {                                           \
+      printf("FAIL %s:%d  %s\n", __FILE__, __LINE__, #cond); \
+      ++g_failures;                                          \
+    }                                                        \
   } while (0)
 
 #define CHECK_NEAR(a, b, eps) CHECK(fabs((double)(a) - (double)(b)) < (eps))
