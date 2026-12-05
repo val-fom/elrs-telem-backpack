@@ -43,6 +43,24 @@ make -C test/host
 
 "Host" is your computer; "target" is the ESP32. Code in `lib/elrs_telem` has no Arduino dependencies, so it can be built and tested here in seconds without a board.
 
+### 4. Editor: code completion without red squiggles
+
+The repo is set up for the **clangd** extension (VS Code may suggest it, together with PlatformIO, from `.vscode/extensions.json`).
+
+1. Build once (`pio run`), so the ESP32 toolchain is downloaded.
+2. Generate the compilation database: PlatformIO sidebar → Project Tasks → *esp32c3_supermini* → Advanced → **Compilation Database**. It writes `compile_commands.json` (not committed: it holds paths of your machine).
+3. Turn off Microsoft's C/C++ IntelliSense so the two don't fight: Settings → `C_Cpp.intelliSenseEngine` → `disabled`.
+4. Cmd+Shift+P → **clangd: Restart language server**.
+
+What makes it work:
+- `.vscode/settings.json` lets clangd ask the ESP32 compiler (`riscv32-esp-elf-g++`) where its system headers are (`--query-driver`). Without it clangd treats the code as macOS code and reports errors inside `Arduino.h`.
+- `.clangd` drops GCC-only flags that clang does not understand. Do **not** add `--target` there: clangd then passes it to GCC, which fails.
+- `.clang-format` (Google style) is used for format-on-save, so the editor formats code the same way as the rest of the repo.
+
+Check: hover over `Serial` — you should see its type; Cmd+click opens its definition.
+
+Re-run step 2 after adding new source files or libraries.
+
 ## Layout
 
 ```
