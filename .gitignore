@@ -1,4 +1,4 @@
 .pio/
 .vscode/
-test/host/test_parsers
+test/host/build/
 *.gpx
