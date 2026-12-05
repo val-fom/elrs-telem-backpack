@@ -1,4 +1,8 @@
 .pio/
-.vscode/
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
+.cache/
+compile_commands.json
 test/host/build/
 *.gpx

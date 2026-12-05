@@ -1,0 +1,3 @@
+{
+  "clangd.arguments": ["--query-driver=**/riscv32-esp-elf-*"]
+}
