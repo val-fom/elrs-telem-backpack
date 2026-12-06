@@ -2,6 +2,7 @@
 // Build -> flash -> the LED blinks and the board says hello on USB serial.
 
 #include <Arduino.h>
+#include <stdint.h>
 
 // The ESP32-C3 SuperMini has a blue LED on GPIO8. It is wired "active low":
 // writing LOW turns it on, HIGH turns it off.
