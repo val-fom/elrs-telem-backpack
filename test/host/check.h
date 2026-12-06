@@ -3,7 +3,7 @@
 #include <math.h>
 #include <stdio.h>
 
-static int g_failures = 0;
+inline int g_failures = 0;
 
 #define CHECK(cond)                                          \
   do {                                                       \
