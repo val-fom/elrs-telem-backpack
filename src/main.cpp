@@ -3,6 +3,9 @@
 
 #include <Arduino.h>
 #include <stdint.h>
+#include <string.h>
+
+#include "msp_v2.h"
 
 // The ESP32-C3 SuperMini has a blue LED on GPIO8. It is wired "active low":
 // writing LOW turns it on, HIGH turns it off.
@@ -11,6 +14,26 @@ constexpr bool LED_ACTIVE_LOW = true;
 
 static void setLed(bool on) {
   digitalWrite(LED_PIN, (on != LED_ACTIVE_LOW) ? HIGH : LOW);
+}
+
+// Step 2: a frame exactly as the ELRS backpack would send it. The payload
+// (from byte 8) is a CRSF GPS frame; we only unwrap the MSP envelope here.
+static const uint8_t SAMPLE_MSP[] = {0x24, 0x58, 0x3C, 0x00, 0x11, 0x00, 0x13,
+                                     0x00, 0xC8, 0x11, 0x02, 0x1E, 0x12, 0x13,
+                                     0xF2, 0x12, 0x31, 0x80, 0x50, 0x01, 0xC2,
+                                     0x23, 0x28, 0x04, 0x60, 0x09, 0x8C, 0x33};
+
+static void printMsp(const uint8_t* data, size_t len) {
+  msp::Frame f;
+  const msp::ParseResult r = msp::parse(data, len, f);
+  if (r != msp::ParseResult::Ok) {
+    Serial.printf("MSP: %s\n", msp::resultName(r));
+    return;
+  }
+  Serial.printf("MSP: ok, function 0x%04X, payload %u bytes:", f.function,
+                (unsigned)f.size);
+  for (uint16_t i = 0; i < f.size; ++i) Serial.printf(" %02X", f.payload[i]);
+  Serial.println();
 }
 
 void setup() {
@@ -36,6 +59,13 @@ void setup() {
                 (unsigned)(mac & 0xFF), (unsigned)((mac >> 8) & 0xFF),
                 (unsigned)((mac >> 16) & 0xFF), (unsigned)((mac >> 24) & 0xFF),
                 (unsigned)((mac >> 32) & 0xFF), (unsigned)((mac >> 40) & 0xFF));
+
+  // Good frame, then the same frame with one bit flipped.
+  printMsp(SAMPLE_MSP, sizeof(SAMPLE_MSP));
+  uint8_t damaged[sizeof(SAMPLE_MSP)];
+  memcpy(damaged, SAMPLE_MSP, sizeof(damaged));
+  damaged[12] ^= 0x01;
+  printMsp(damaged, sizeof(damaged));
 }
 
 void loop() {
