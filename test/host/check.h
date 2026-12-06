@@ -15,7 +15,7 @@ static int g_failures = 0;
 
 #define CHECK_NEAR(a, b, eps) CHECK(fabs((double)(a) - (double)(b)) < (eps))
 
-static int finish() {
+inline int finish() {
   if (g_failures) {
     printf("%d check(s) failed\n", g_failures);
     return 1;
