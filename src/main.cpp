@@ -5,6 +5,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "crsf.h"
 #include "msp_v2.h"
 
 // The ESP32-C3 SuperMini has a blue LED on GPIO8. It is wired "active low":
@@ -34,6 +35,21 @@ static void printMsp(const uint8_t* data, size_t len) {
                 (unsigned)f.size);
   for (uint16_t i = 0; i < f.size; ++i) Serial.printf(" %02X", f.payload[i]);
   Serial.println();
+
+  // Open the "letter" inside the "envelope": a CRSF frame.
+  if (f.function != msp::ELRS_BACKPACK_CRSF_TLM) return;
+  crsf::Frame c;
+  crsf::Gps g;
+  crsf::Result cr = crsf::parse(f.payload, f.size, c);
+  if (cr == crsf::Result::Ok) cr = crsf::decodeGps(c, g);
+  if (cr != crsf::Result::Ok) {
+    Serial.printf("CRSF: %s\n", crsf::resultName(cr));
+    return;
+  }
+  Serial.printf(
+      "CRSF GPS: lat %.7f lon %.7f, %.1f km/h, hdg %.1f, alt %ld m, "
+      "%u sats\n",
+      g.lat, g.lon, g.speedKmh, g.headingDeg, (long)g.altM, (unsigned)g.sats);
 }
 
 void setup() {
