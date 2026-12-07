@@ -28,5 +28,9 @@ int main() {
   CHECK(readBe32s(south) == -338000000);
   CHECK_NEAR(readBe32s(south) / 1e7, -33.8, 1e-9);
 
+  // 32-bit little-endian: 0x12345678
+  const uint8_t le32[] = {0x78, 0x56, 0x34, 0x12};
+  CHECK(readLe32(le32) == 0x12345678);
+
   return finish();
 }
