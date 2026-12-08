@@ -9,7 +9,7 @@ constexpr uint8_t ACTION_FRAME_CONTROL = 0xD0;
 constexpr uint8_t CATEGORY_VENDOR = 0x7F;
 constexpr uint8_t ELEMENT_VENDOR = 0xDD;
 constexpr uint8_t TYPE_ESPNOW = 0x04;
-const uint8_t OUI[3] = {0x18, 0xFE, 0x34};  // Espressif
+constexpr uint8_t OUI[3] = {0x18, 0xFE, 0x34};  // Espressif
 }  // namespace
 
 ParseResult parse(const uint8_t* frame, size_t len, Packet& out) {
