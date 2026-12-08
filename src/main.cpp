@@ -6,6 +6,7 @@
 #include <string.h>
 
 #include "crsf.h"
+#include "espnow_rx.h"
 #include "msp_v2.h"
 
 // The ESP32-C3 SuperMini has a blue LED on GPIO8. It is wired "active low":
@@ -52,6 +53,24 @@ static void printMsp(const uint8_t* data, size_t len) {
       g.lat, g.lon, g.speedKmh, g.headingDeg, (long)g.altM, (unsigned)g.sats);
 }
 
+// One live frame from the air: MSP envelope -> CRSF -> GPS.
+static void handleLive(const uint8_t* data, size_t len) {
+  msp::Frame f;
+  if (msp::parse(data, len, f) != msp::ParseResult::Ok) return;
+  if (f.function != msp::ELRS_BACKPACK_CRSF_TLM) return;
+
+  crsf::Frame c;
+  if (crsf::parse(f.payload, f.size, c) != crsf::ParseResult::Ok) return;
+  if (c.type != crsf::TYPE_GPS) return;  // battery, attitude... ignored for now
+
+  crsf::Gps g;
+  if (crsf::decodeGps(c, g) != crsf::ParseResult::Ok) return;
+  Serial.printf(
+      "LIVE GPS: lat %.7f lon %.7f, %.1f km/h, hdg %.1f, alt %ld m, "
+      "%u sats\n",
+      g.lat, g.lon, g.speedKmh, g.headingDeg, (long)g.altM, (unsigned)g.sats);
+}
+
 void setup() {
   pinMode(LED_PIN, OUTPUT);
   setLed(false);
@@ -82,6 +101,9 @@ void setup() {
   memcpy(damaged, SAMPLE_MSP, sizeof(damaged));
   damaged[12] ^= 0x01;
   printMsp(damaged, sizeof(damaged));
+
+  rx::begin();
+  Serial.println("Listening for the backpack on channel 1...");
 }
 
 void loop() {
@@ -97,8 +119,19 @@ void loop() {
     setLed(ledOn);
   }
 
+  uint8_t buf[96];
+  while (const size_t n = rx::take(buf, sizeof(buf))) handleLive(buf, n);
+
   if (now - lastPrintMs >= 2000) {
     lastPrintMs = now;
-    Serial.printf("alive, uptime %lu s\n", (unsigned long)(now / 1000));
+    Serial.printf("alive, uptime %lu s, frames %lu, dropped %lu",
+                  (unsigned long)(now / 1000), (unsigned long)rx::framesSeen(),
+                  (unsigned long)rx::framesDropped());
+    if (rx::locked()) {
+      const uint8_t* u = rx::uid();
+      Serial.printf(", backpack %02X:%02X:%02X:%02X:%02X:%02X", u[0], u[1],
+                    u[2], u[3], u[4], u[5]);
+    }
+    Serial.println();
   }
 }

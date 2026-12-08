@@ -2,7 +2,19 @@
 
 ESP32-C3 receiver for ExpressLRS TX-backpack telemetry over ESP-NOW: live GPS overlay for Guru Maps and CSV logging.
 
-Built step by step, one small pull request per idea. Current step: **development environment** — the board blinks and says hello, and the first test runs on the computer.
+Built step by step, one small pull request per idea. Current step: **live GPS from the air** — the board listens to the backpack of a RadioMaster radio and prints the drone's GPS position in the serial monitor.
+
+## How it works
+
+```
+GX12 radio ── ELRS TX module ── backpack ── ESP-NOW (Wi-Fi, channel 1) ──▶ this board
+                                                                         │
+   MSP v2 frame  ──▶  CRSF telemetry frame  ──▶  GPS: lat, lon, speed, heading, altitude, satellites
+```
+
+The board puts its Wi-Fi radio into *promiscuous* mode and hears every frame on channel 1. It keeps only ESP-NOW frames that carry a valid MSP frame, and locks onto the first destination address it sees (the backpack's bind UID). So it needs neither the bind phrase nor your Wi-Fi password.
+
+**Radio setup (once):** ELRS Lua script → *Backpack* → *Telemetry* = **ESPNOW**. Tested with ExpressLRS 3.5.2 and backpack firmware 1.5.1.
 
 ## Getting started
 
@@ -30,8 +42,23 @@ Expected result: the blue LED blinks twice a second, and the monitor shows
 elrs-telem-backpack: hello
 Chip: ESP32-C3 rev ...
 Factory MAC: ...
-alive, uptime 2 s
+Listening for the backpack on channel 1...
+alive, uptime 2 s, frames 0, dropped 0
 ```
+
+Switch the radio on. Within a second or two the board locks on and the status line starts to grow:
+
+```
+alive, uptime 8 s, frames 31, dropped 0, backpack XX:XX:XX:XX:XX:XX
+LIVE GPS: lat 50.4501234 lon 30.5234000, 0.0 km/h, hdg 0.0, alt 120 m, 9 sats
+```
+
+- `frames` counts accepted MSP frames (about 4–5 per second); `dropped` must stay 0.
+- A GPS frame comes every few seconds, between other telemetry types that are ignored for now.
+- **Trust a position only with enough satellites.** With 0 satellites the GPS module sends garbage, and it is printed too (filtering is the next step). After a cold start wait for 6 or more.
+- If `frames` stays 0 with the radio on: check *Telemetry = ESPNOW*, and that the radio and the backpack are powered.
+
+**Known limit:** the board locks onto the *first* backpack it hears. If another pilot's radio is on nearby at that moment, reset the board with only your radio on.
 
 **If upload fails** ("No serial data received", port not found): hold **BOOT**, tap **RESET**, release **BOOT**, then upload again. After flashing, tap RESET once. Use a USB cable that carries data, not only power.
 
@@ -65,8 +92,9 @@ Re-run step 2 after adding new source files or libraries.
 
 ```
 platformio.ini          build settings for the ESP32-C3 SuperMini
-src/main.cpp            firmware (board-specific: Arduino, Wi-Fi, ...)
-lib/elrs_telem/         portable logic, no Arduino (protocols, maths)
+src/main.cpp            firmware: setup, loop, printing
+src/espnow_rx.*         Wi-Fi sniffing, filter, UID lock, ring buffer (board-specific)
+lib/elrs_telem/         portable logic, no Arduino: MSP v2, CRSF, ESP-NOW frame parser
 test/host/              tests for lib/elrs_telem, run on the computer
 ```
 
