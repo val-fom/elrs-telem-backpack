@@ -15,7 +15,7 @@ namespace crsf {
 constexpr uint8_t TYPE_GPS = 0x02;
 constexpr size_t GPS_PAYLOAD_LEN = 15;
 
-enum class Result : uint8_t { Ok, TooShort, BadLength, BadCrc, WrongType };
+enum class ParseResult : uint8_t { Ok, TooShort, BadLength, BadCrc, WrongType };
 
 // A validated frame. payload points INTO the buffer you passed to parse().
 struct Frame {
@@ -35,11 +35,11 @@ struct Gps {
 };
 
 // Checks length and CRC, fills `out`. Does not look at the payload.
-Result parse(const uint8_t* data, size_t len, Frame& out);
+ParseResult parse(const uint8_t* data, size_t len, Frame& out);
 
 // Reads a GPS payload (type 0x02) from an already parsed frame.
-Result decodeGps(const Frame& f, Gps& out);
+ParseResult decodeGps(const Frame& f, Gps& out);
 
-const char* resultName(Result r);
+const char* resultName(ParseResult r);
 
 }  // namespace crsf

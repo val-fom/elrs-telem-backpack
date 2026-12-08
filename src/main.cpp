@@ -40,9 +40,9 @@ static void printMsp(const uint8_t* data, size_t len) {
   if (f.function != msp::ELRS_BACKPACK_CRSF_TLM) return;
   crsf::Frame c;
   crsf::Gps g;
-  crsf::Result cr = crsf::parse(f.payload, f.size, c);
-  if (cr == crsf::Result::Ok) cr = crsf::decodeGps(c, g);
-  if (cr != crsf::Result::Ok) {
+  crsf::ParseResult cr = crsf::parse(f.payload, f.size, c);
+  if (cr == crsf::ParseResult::Ok) cr = crsf::decodeGps(c, g);
+  if (cr != crsf::ParseResult::Ok) {
     Serial.printf("CRSF: %s\n", crsf::resultName(cr));
     return;
   }
