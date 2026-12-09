@@ -2,7 +2,7 @@
 
 ESP32-C3 receiver for ExpressLRS TX-backpack telemetry over ESP-NOW: live GPS overlay for Guru Maps and CSV logging.
 
-Built step by step, one small pull request per idea. Current step: **live GPS from the air** — the board listens to the backpack of a RadioMaster radio and prints the drone's GPS position in the serial monitor.
+Built step by step, one small pull request per idea. Current step: **last known position on the phone** — the board listens to the backpack of a RadioMaster radio, keeps the last trustworthy GPS position, and serves it as GeoJSON over its own Wi-Fi network.
 
 ## How it works
 
@@ -10,9 +10,13 @@ Built step by step, one small pull request per idea. Current step: **live GPS fr
 GX12 radio ── ELRS TX module ── backpack ── ESP-NOW (Wi-Fi, channel 1) ──▶ this board
                                                                          │
    MSP v2 frame  ──▶  CRSF telemetry frame  ──▶  GPS: lat, lon, speed, heading, altitude, satellites
+                                                                         │
+                          last good fix (6+ satellites) ──▶ GeoJSON ──▶ Wi-Fi "fpv-tracker" ──▶ phone (Guru Maps)
 ```
 
 The board puts its Wi-Fi radio into *promiscuous* mode and hears every frame on channel 1. It keeps only ESP-NOW frames that carry a valid MSP frame, and locks onto the first destination address it sees (the backpack's bind UID). So it needs neither the bind phrase nor your Wi-Fi password.
+
+A fix is kept only with at least 6 satellites and coordinates in range, so garbage from a cold GPS module never reaches the map. When the drone is switched off or the link is lost, the last good position stays, and its age keeps growing.
 
 **Radio setup (once):** ELRS Lua script → *Backpack* → *Telemetry* = **ESPNOW**. Tested with ExpressLRS 3.5.2 and backpack firmware 1.5.1.
 
@@ -55,14 +59,42 @@ LIVE GPS: lat 50.4501234 lon 30.5234000, 0.0 km/h, hdg 0.0, alt 120 m, 9 sats
 
 - `frames` counts accepted MSP frames (about 4–5 per second); `dropped` must stay 0.
 - A GPS frame comes every few seconds, between other telemetry types that are ignored for now.
-- **Trust a position only with enough satellites.** With 0 satellites the GPS module sends garbage, and it is printed too (filtering is the next step). After a cold start wait for 6 or more.
+- **Trust a position only with enough satellites.** With 0 satellites the GPS module sends garbage. It is printed, but marked `[ignored]`; a position with 6 or more satellites is marked `[kept]` and becomes the last known position.
+- Heading is unreliable at a standstill (it jumps around at ~0 km/h), so it is not served.
 - If `frames` stays 0 with the radio on: check *Telemetry = ESPNOW*, and that the radio and the backpack are powered.
 
 **Known limit:** the board locks onto the *first* backpack it hears. If another pilot's radio is on nearby at that moment, reset the board with only your radio on.
 
 **If upload fails** ("No serial data received", port not found): hold **BOOT**, tap **RESET**, release **BOOT**, then upload again. After flashing, tap RESET once. Use a USB cable that carries data, not only power.
 
-### 3. Run the tests on the computer
+### 3. See the position on a phone
+
+The board creates its own Wi-Fi network:
+
+| | |
+|---|---|
+| Network | `fpv-tracker` |
+| Password | `fpv-tracker` (change it in `src/ap_server.cpp` before flying near others) |
+| Address | `http://192.168.4.1/` |
+
+Join the network on the phone and open the address in a browser. The answer is one GeoJSON `FeatureCollection`:
+
+```json
+{"type":"FeatureCollection","features":[{"type":"Feature",
+ "geometry":{"type":"Point","coordinates":[30.5234000,50.4501234]},
+ "properties":{"name":"FPV (3s ago)","age":3,"sats":15,"alt":184,"speed":0.1}}]}
+```
+
+- Before the first good fix the list of `features` is empty.
+- Coordinates are `[longitude, latitude]` (GeoJSON order).
+- `age` is the seconds since that fix arrived; with the drone off it keeps growing while the point stays put.
+- The phone has no internet while it is on this network, so download the offline map in advance.
+
+**Guru Maps:** add a `.ms` source file that points to `http://192.168.4.1/` with `updateInterval` set to `0.1` (minutes, about every 6 s). The Wi-Fi radio is shared: the same channel 1 serves the phone and listens to the backpack, and `dropped` stays 0 while the phone refreshes the page.
+
+The access point uses a reduced transmit power (8.5 dBm): the small antenna of the SuperMini gave an unstable network at full power.
+
+### 4. Run the tests on the computer
 
 ```bash
 make -C test/host
@@ -70,7 +102,7 @@ make -C test/host
 
 "Host" is your computer; "target" is the ESP32. Code in `lib/elrs_telem` has no Arduino dependencies, so it can be built and tested here in seconds without a board.
 
-### 4. Editor: code completion without red squiggles
+### 5. Editor: code completion without red squiggles
 
 The repo is set up for the **clangd** extension (VS Code may suggest it, together with PlatformIO, from `.vscode/extensions.json`).
 
@@ -86,7 +118,7 @@ What makes it work:
 
 Check: hover over `Serial` — you should see its type; Cmd+click opens its definition.
 
-Re-run step 2 after adding new source files or libraries.
+Re-run step 2 of this section after adding new source files or libraries.
 
 ## Layout
 
@@ -94,7 +126,9 @@ Re-run step 2 after adding new source files or libraries.
 platformio.ini          build settings for the ESP32-C3 SuperMini
 src/main.cpp            firmware: setup, loop, printing
 src/espnow_rx.*         Wi-Fi sniffing, filter, UID lock, ring buffer (board-specific)
-lib/elrs_telem/         portable logic, no Arduino: MSP v2, CRSF, ESP-NOW frame parser
+src/ap_server.*         Wi-Fi access point and the tiny HTTP server (board-specific)
+lib/elrs_telem/         portable logic, no Arduino: MSP v2, CRSF, ESP-NOW frame parser,
+                        track (last good fix), geojson (builds the answer)
 test/host/              tests for lib/elrs_telem, run on the computer
 ```
 
