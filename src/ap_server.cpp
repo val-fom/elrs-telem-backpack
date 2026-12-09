@@ -33,6 +33,7 @@ void handleRoot() {
 void begin(const track::LastFix* fix) {
   g_fix = fix;
   WiFi.softAP(SSID, PASSWORD, CHANNEL);
+  WiFi.setTxPower(wifi_power_t::WIFI_POWER_8_5dBm);
   g_server.on("/", handleRoot);
   g_server.begin();
 }
