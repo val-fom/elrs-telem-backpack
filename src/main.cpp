@@ -8,6 +8,7 @@
 #include "crsf.h"
 #include "espnow_rx.h"
 #include "msp_v2.h"
+#include "track.h"
 
 // The ESP32-C3 SuperMini has a blue LED on GPIO8. It is wired "active low":
 // writing LOW turns it on, HIGH turns it off.
@@ -53,6 +54,9 @@ static void printMsp(const uint8_t* data, size_t len) {
       g.lat, g.lon, g.speedKmh, g.headingDeg, (long)g.altM, (unsigned)g.sats);
 }
 
+// The last position we trust. Later steps read it to serve the map.
+static track::LastFix g_lastFix;
+
 // One live frame from the air: MSP envelope -> CRSF -> GPS.
 static void handleLive(const uint8_t* data, size_t len) {
   msp::Frame f;
@@ -65,10 +69,12 @@ static void handleLive(const uint8_t* data, size_t len) {
 
   crsf::Gps g;
   if (crsf::decodeGps(c, g) != crsf::ParseResult::Ok) return;
+  const bool kept = track::update(g_lastFix, g, millis());
   Serial.printf(
       "LIVE GPS: lat %.7f lon %.7f, %.1f km/h, hdg %.1f, alt %ld m, "
-      "%u sats\n",
-      g.lat, g.lon, g.speedKmh, g.headingDeg, (long)g.altM, (unsigned)g.sats);
+      "%u sats [%s]\n",
+      g.lat, g.lon, g.speedKmh, g.headingDeg, (long)g.altM, (unsigned)g.sats,
+      kept ? "kept" : "ignored");
 }
 
 void setup() {
