@@ -90,7 +90,15 @@ Join the network on the phone and open the address in a browser. The answer is o
 - `age` is the seconds since that fix arrived; with the drone off it keeps growing while the point stays put.
 - The phone has no internet while it is on this network, so download the offline map in advance.
 
-**Guru Maps:** add a `.ms` source file that points to `http://192.168.4.1/` with `updateInterval` set to `0.1` (minutes, about every 6 s). The Wi-Fi radio is shared: the same channel 1 serves the phone and listens to the backpack, and `dropped` stays 0 while the phone refreshes the page.
+**Guru Maps:** the repo has a ready source file, [`guru-maps/fpv-tracker.ms`](guru-maps/fpv-tracker.ms). It adds an overlay named *FPV tracker* that loads `http://192.168.4.1/` and refreshes it every 0.1 minute (about 6 s; `updateInterval` is in minutes).
+
+1. Copy the file to the phone (AirDrop, Files, or download it from GitHub in the phone's browser).
+2. Open it with Guru Maps; it is added as a map source.
+3. Enable the *FPV tracker* overlay in the map sources, join the `fpv-tracker` network, and open the map where the drone is.
+
+Source files and `updateInterval` are described in the [Guru Maps manual](https://gurumaps.app/docs/manual/map-sources). The Guru Maps app may stop refreshing the overlay while it is in the background or the screen is off, so keep it open on the map.
+
+The Wi-Fi radio is shared: the same channel 1 serves the phone and listens to the backpack, and `dropped` stays 0 while the phone refreshes the page.
 
 The access point uses a reduced transmit power (8.5 dBm): the small antenna of the SuperMini gave an unstable network at full power.
 
@@ -124,6 +132,7 @@ Re-run step 2 of this section after adding new source files or libraries.
 
 ```
 platformio.ini          build settings for the ESP32-C3 SuperMini
+guru-maps/              Guru Maps source file (.ms) for the phone
 src/main.cpp            firmware: setup, loop, printing
 src/espnow_rx.*         Wi-Fi sniffing, filter, UID lock, ring buffer (board-specific)
 src/ap_server.*         Wi-Fi access point and the tiny HTTP server (board-specific)
