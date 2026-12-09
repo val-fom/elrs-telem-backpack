@@ -2,9 +2,11 @@
 // Build -> flash -> the LED blinks and the board says hello on USB serial.
 
 #include <Arduino.h>
+#include <WiFi.h>
 #include <stdint.h>
 #include <string.h>
 
+#include "ap_server.h"
 #include "crsf.h"
 #include "espnow_rx.h"
 #include "msp_v2.h"
@@ -109,6 +111,9 @@ void setup() {
   printMsp(damaged, sizeof(damaged));
 
   rx::begin();
+  ap::begin(&g_lastFix);
+  Serial.printf("Wi-Fi AP up, GeoJSON at http://%s/\n",
+                WiFi.softAPIP().toString().c_str());
   Serial.println("Listening for the backpack on channel 1...");
 }
 
@@ -127,6 +132,8 @@ void loop() {
 
   uint8_t buf[96];
   while (const size_t n = rx::take(buf, sizeof(buf))) handleLive(buf, n);
+
+  ap::poll();
 
   if (now - lastPrintMs >= 2000) {
     lastPrintMs = now;

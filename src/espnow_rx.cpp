@@ -69,7 +69,8 @@ void onPacket(void* buf, wifi_promiscuous_pkt_type_t type) {
 }  // namespace
 
 void begin() {
-  WiFi.mode(WIFI_STA);
+  // AP+STA: ap::begin() adds the access point on the same radio.
+  WiFi.mode(WIFI_AP_STA);
   WiFi.disconnect();
 
   esp_wifi_set_promiscuous_rx_cb(&onPacket);
