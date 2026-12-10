@@ -54,7 +54,7 @@ Switch the radio on. Within a second or two the board locks on and the status li
 
 ```
 alive, uptime 8 s, frames 31, dropped 0, backpack XX:XX:XX:XX:XX:XX
-LIVE GPS: lat 50.4501234 lon 30.5234000, 0.0 km/h, hdg 0.0, alt 120 m, 9 sats
+LIVE GPS: lat 12.3456789 lon 23.4567890, 0.0 km/h, hdg 0.0, alt 120 m, 9 sats
 ```
 
 - `frames` counts accepted MSP frames (about 4–5 per second); `dropped` must stay 0.
@@ -81,7 +81,7 @@ Join the network on the phone and open the address in a browser. The answer is o
 
 ```json
 {"type":"FeatureCollection","features":[{"type":"Feature",
- "geometry":{"type":"Point","coordinates":[30.5234000,50.4501234]},
+ "geometry":{"type":"Point","coordinates":[23.4567890,12.3456789]},
  "properties":{"name":"FPV (3s ago)","age":3,"sats":15,"alt":184,"speed":0.1}}]}
 ```
 
