@@ -96,7 +96,17 @@ Join the network on the phone and open the address in a browser. The answer is o
 2. Open it with Guru Maps; it is added as a map source.
 3. Enable the *FPV tracker* overlay in the map sources, join the `fpv-tracker` network, and open the map where the drone is.
 
-Source files and `updateInterval` are described in the [Guru Maps manual](https://gurumaps.app/docs/manual/map-sources). The Guru Maps app may stop refreshing the overlay while it is in the background or the screen is off, so keep it open on the map.
+Source files and `updateInterval` are described in the [Guru Maps manual](https://gurumaps.app/docs/manual/map-sources).
+
+**Tested (10 Dec 2026):** with Guru Maps open on the map, the *FPV tracker* marker appears and follows the drone when it is carried around; Guru Maps also shows the bearing and distance to it. Not checked yet: whether Guru Maps keeps refreshing in the background or with the screen off, so keep it open on the map.
+
+What the same test showed in the serial log:
+
+- The first fix came about 10 s after the drone was powered; the points before it (0 and 3 satellites) were `[ignored]`. On an earlier day the same drone had no fix for 20+ minutes (satellites locked but unused, uniformly weak signal), most likely outside interference.
+- After the link was lost, the last good position stayed and its age kept growing.
+- `alt` sometimes reads 0 m while the drone moves, even with 20+ satellites. The cause is not known yet; the filter does not use altitude.
+- Heading jumps randomly when the drone stands still, which is why it is not in the GeoJSON.
+- `WiFiClient ... Connection reset by peer` in the log means the phone dropped the connection mid-answer (app closed, phone left the network). It is harmless.
 
 The Wi-Fi radio is shared: the same channel 1 serves the phone and listens to the backpack, and `dropped` stays 0 while the phone refreshes the page.
 
