@@ -98,7 +98,7 @@ Join the network on the phone and open the address in a browser. The answer is o
 
 Source files and `updateInterval` are described in the [Guru Maps manual](https://gurumaps.app/docs/manual/map-sources).
 
-**Tested (10 Dec 2026):** with Guru Maps open on the map, the *FPV tracker* marker appears and follows the drone when it is carried around; Guru Maps also shows the bearing and distance to it. Not checked yet: whether Guru Maps keeps refreshing in the background or with the screen off, so keep it open on the map.
+**Tested (10 Dec 2026):** with Guru Maps open on the map, the *FPV tracker* marker appears and follows the drone when it is carried around; Guru Maps also shows the bearing and distance to it. Guru Maps polls only while it is on screen; after coming back to the app the marker updates by itself. Nothing is lost meanwhile: the board keeps the last good position, so the first refresh shows it with its age.
 
 What the same test showed in the serial log:
 
