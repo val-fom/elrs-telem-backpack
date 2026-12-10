@@ -90,7 +90,25 @@ Join the network on the phone and open the address in a browser. The answer is o
 - `age` is the seconds since that fix arrived; with the drone off it keeps growing while the point stays put.
 - The phone has no internet while it is on this network, so download the offline map in advance.
 
-**Guru Maps:** add a `.ms` source file that points to `http://192.168.4.1/` with `updateInterval` set to `0.1` (minutes, about every 6 s). The Wi-Fi radio is shared: the same channel 1 serves the phone and listens to the backpack, and `dropped` stays 0 while the phone refreshes the page.
+**Guru Maps:** the repo has a ready source file, [`guru-maps/fpv-tracker.ms`](guru-maps/fpv-tracker.ms). It adds an overlay named *FPV tracker* that loads `http://192.168.4.1/` and refreshes it every 0.1 minute (about 6 s; `updateInterval` is in minutes).
+
+1. Copy the file to the phone (AirDrop, Files, or download it from GitHub in the phone's browser).
+2. Open it with Guru Maps; it is added as a map source.
+3. Enable the *FPV tracker* overlay in the map sources, join the `fpv-tracker` network, and open the map where the drone is.
+
+Source files and `updateInterval` are described in the [Guru Maps manual](https://gurumaps.app/docs/manual/map-sources).
+
+**Tested (10 Dec 2026):** with Guru Maps open on the map, the *FPV tracker* marker appears and follows the drone when it is carried around; Guru Maps also shows the bearing and distance to it. Guru Maps polls only while it is on screen; after coming back to the app the marker updates by itself. Nothing is lost meanwhile: the board keeps the last good position, so the first refresh shows it with its age.
+
+What the same test showed in the serial log:
+
+- The first fix came about 10 s after the drone was powered; the points before it (0 and 3 satellites) were `[ignored]`. On an earlier day the same drone had no fix for 20+ minutes (satellites locked but unused, uniformly weak signal), most likely outside interference.
+- After the link was lost, the last good position stayed and its age kept growing.
+- `alt` sometimes reads 0 m while the drone moves, even with 20+ satellites. The cause is not known yet; the filter does not use altitude.
+- Heading jumps randomly when the drone stands still, which is why it is not in the GeoJSON.
+- `WiFiClient ... Connection reset by peer` in the log means the phone dropped the connection mid-answer (app closed, phone left the network). It is harmless.
+
+The Wi-Fi radio is shared: the same channel 1 serves the phone and listens to the backpack, and `dropped` stays 0 while the phone refreshes the page.
 
 The access point uses a reduced transmit power (8.5 dBm): the small antenna of the SuperMini gave an unstable network at full power.
 
@@ -124,6 +142,7 @@ Re-run step 2 of this section after adding new source files or libraries.
 
 ```
 platformio.ini          build settings for the ESP32-C3 SuperMini
+guru-maps/              Guru Maps source file (.ms) for the phone
 src/main.cpp            firmware: setup, loop, printing
 src/espnow_rx.*         Wi-Fi sniffing, filter, UID lock, ring buffer (board-specific)
 src/ap_server.*         Wi-Fi access point and the tiny HTTP server (board-specific)
