@@ -1,10 +1,9 @@
-// Step 1: prove the toolchain works end to end.
-// Build -> flash -> the LED blinks and the board says hello on USB serial.
+// Firmware entry point: listen to the backpack, keep the last good GPS fix,
+// serve it over Wi-Fi, and print what happens on USB serial.
 
 #include <Arduino.h>
 #include <WiFi.h>
 #include <stdint.h>
-#include <string.h>
 
 #include "ap_server.h"
 #include "crsf.h"
@@ -21,42 +20,7 @@ static void setLed(bool on) {
   digitalWrite(LED_PIN, (on != LED_ACTIVE_LOW) ? HIGH : LOW);
 }
 
-// Step 2: a frame exactly as the ELRS backpack would send it. The payload
-// (from byte 8) is a CRSF GPS frame; we only unwrap the MSP envelope here.
-static const uint8_t SAMPLE_MSP[] = {0x24, 0x58, 0x3C, 0x00, 0x11, 0x00, 0x13,
-                                     0x00, 0xC8, 0x11, 0x02, 0x1E, 0x12, 0x13,
-                                     0xF2, 0x12, 0x31, 0x80, 0x50, 0x01, 0xC2,
-                                     0x23, 0x28, 0x04, 0x60, 0x09, 0x8C, 0x33};
-
-static void printMsp(const uint8_t* data, size_t len) {
-  msp::Frame f;
-  const msp::ParseResult r = msp::parse(data, len, f);
-  if (r != msp::ParseResult::Ok) {
-    Serial.printf("MSP: %s\n", msp::resultName(r));
-    return;
-  }
-  Serial.printf("MSP: ok, function 0x%04X, payload %u bytes:", f.function,
-                (unsigned)f.size);
-  for (uint16_t i = 0; i < f.size; ++i) Serial.printf(" %02X", f.payload[i]);
-  Serial.println();
-
-  // Open the "letter" inside the "envelope": a CRSF frame.
-  if (f.function != msp::ELRS_BACKPACK_CRSF_TLM) return;
-  crsf::Frame c;
-  crsf::Gps g;
-  crsf::ParseResult cr = crsf::parse(f.payload, f.size, c);
-  if (cr == crsf::ParseResult::Ok) cr = crsf::decodeGps(c, g);
-  if (cr != crsf::ParseResult::Ok) {
-    Serial.printf("CRSF: %s\n", crsf::resultName(cr));
-    return;
-  }
-  Serial.printf(
-      "CRSF GPS: lat %.7f lon %.7f, %.1f km/h, hdg %.1f, alt %ld m, "
-      "%u sats\n",
-      g.lat, g.lon, g.speedKmh, g.headingDeg, (long)g.altM, (unsigned)g.sats);
-}
-
-// The last position we trust. Later steps read it to serve the map.
+// The last position we trust. The web server reads it to serve the map.
 static track::LastFix g_lastFix;
 
 // One live frame from the air: MSP envelope -> CRSF -> GPS.
@@ -94,21 +58,6 @@ void setup() {
   Serial.printf("Flash: %lu KB, free heap: %lu bytes\n",
                 (unsigned long)(ESP.getFlashChipSize() / 1024),
                 (unsigned long)ESP.getFreeHeap());
-
-  // Factory MAC address burned into the chip (eFuse). Later steps will
-  // replace the Wi-Fi MAC with one derived from the ELRS bind phrase.
-  const uint64_t mac = ESP.getEfuseMac();
-  Serial.printf("Factory MAC: %02X:%02X:%02X:%02X:%02X:%02X\n",
-                (unsigned)(mac & 0xFF), (unsigned)((mac >> 8) & 0xFF),
-                (unsigned)((mac >> 16) & 0xFF), (unsigned)((mac >> 24) & 0xFF),
-                (unsigned)((mac >> 32) & 0xFF), (unsigned)((mac >> 40) & 0xFF));
-
-  // Good frame, then the same frame with one bit flipped.
-  printMsp(SAMPLE_MSP, sizeof(SAMPLE_MSP));
-  uint8_t damaged[sizeof(SAMPLE_MSP)];
-  memcpy(damaged, SAMPLE_MSP, sizeof(damaged));
-  damaged[12] ^= 0x01;
-  printMsp(damaged, sizeof(damaged));
 
   rx::begin();
   ap::begin(&g_lastFix);
