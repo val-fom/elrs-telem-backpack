@@ -91,13 +91,22 @@ Join the network on the phone and open the address in a browser. The answer is o
 - `age` is the seconds since that fix arrived; with the drone off it keeps growing while the point stays put.
 - The phone has no internet while it is on this network, so download the offline map in advance.
 
-**Guru Maps:** the repo has a ready source file, [`guru-maps/fpv-tracker.ms`](guru-maps/fpv-tracker.ms). It adds an overlay named *FPV tracker* that loads `http://192.168.4.1/` and refreshes it every 0.1 minute (about 6 s; `updateInterval` is in minutes).
+**Guru Maps:** the repo has a ready source file, [`guru-maps/fpv-tracker.ms`](guru-maps/fpv-tracker.ms). It adds an overlay named *FPV tracker* that loads `http://192.168.4.1/` and refreshes it every 0.017 minute (about 1 s; `updateInterval` is in minutes).
 
 1. Copy the file to the phone (AirDrop, Files, or download it from GitHub in the phone's browser).
 2. Open it with Guru Maps; it is added as a map source.
 3. Enable the *FPV tracker* overlay in the map sources, join the `fpv-tracker` network, and open the map where the drone is.
 
 Source files and `updateInterval` are described in the [Guru Maps manual](https://gurumaps.app/docs/manual/map-sources).
+
+**How often the marker moves** is set by the radio, not by Guru Maps: the map asks every second, but a new GPS point arrives only as often as the ELRS telemetry carries one. The rule of thumb is the number of telemetry slots per second, `Packet Rate / Telemetry Ratio` (ELRS Lua script on the radio). Measured with the board:
+
+| Packet Rate | Telemetry Ratio | Slots/s | Backpack frames/s | GPS point every |
+|---|---|---|---|---|
+| 50 Hz | 1:8 | ~6 | ~5.5 | ~2.3–2.8 s |
+| 50 Hz | 1:2 | 25 | ~11.5 | ~0.5 s |
+
+More telemetry means fewer control packets (at 1:2 every second packet is telemetry), so 1:2 is fine for finding a drone on the ground but not something to fly with. Other combinations with the same slots/s (for example 25 Hz with 1:4) should give about the same rate.
 
 **Tested (10 Dec 2026):** with Guru Maps open on the map, the *FPV tracker* marker appears and follows the drone when it is carried around; Guru Maps also shows the bearing and distance to it. Guru Maps polls only while it is on screen; after coming back to the app the marker updates by itself. Nothing is lost meanwhile: the board keeps the last good position, so the first refresh shows it with its age.
 
