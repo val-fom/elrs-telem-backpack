@@ -56,7 +56,7 @@ static void testStream() {
         std::string::npos);
   CHECK(balanced(b.text));
 
-  // Three points: a yellow line first (drawn below), the point after it,
+  // Three points: the line first (drawn below), the point after it,
   // coordinates [lon, lat], oldest first.
   t.add(12.001, 23.0);
   t.add(12.002, 23.0);
@@ -66,8 +66,7 @@ static void testStream() {
   const size_t point = c.text.find("\"type\":\"Point\"");
   CHECK(line != std::string::npos && point != std::string::npos);
   CHECK(line < point);
-  CHECK(c.text.find("\"stroke\":\"#FFD600\",\"stroke-width\":2") !=
-        std::string::npos);
+  CHECK(c.text.find("\"name\":\"FPV trail\"") != std::string::npos);
   CHECK(c.text.find("\"coordinates\":[[23.0000000,12.0000000],"
                     "[23.0000000,12.0010000],[23.0000000,12.0020000]]") !=
         std::string::npos);
