@@ -10,6 +10,7 @@
 #include "espnow_rx.h"
 #include "msp_v2.h"
 #include "track.h"
+#include "trail.h"
 
 // The ESP32-C3 SuperMini has a blue LED on GPIO8. It is wired "active low":
 // writing LOW turns it on, HIGH turns it off.
@@ -22,6 +23,9 @@ static void setLed(bool on) {
 
 // The last position we trust. The web server reads it to serve the map.
 static track::LastFix g_lastFix;
+
+// Every kept point (3 m apart or more), for the yellow line on the map.
+static trail::Trail g_trail;
 
 // One live frame from the air: MSP envelope -> CRSF -> GPS.
 static void handleLive(const uint8_t* data, size_t len) {
@@ -36,6 +40,7 @@ static void handleLive(const uint8_t* data, size_t len) {
   crsf::Gps g;
   if (crsf::decodeGps(c, g) != crsf::ParseResult::Ok) return;
   const bool kept = track::update(g_lastFix, g, millis());
+  if (kept) g_trail.add(g.lat, g.lon);
   Serial.printf(
       "LIVE GPS: lat %.7f lon %.7f, %.1f km/h, hdg %.1f, alt %ld m, "
       "%u sats [%s]\n",
@@ -60,7 +65,7 @@ void setup() {
                 (unsigned long)ESP.getFreeHeap());
 
   rx::begin();
-  ap::begin(&g_lastFix);
+  ap::begin(&g_lastFix, &g_trail);
   Serial.printf("Wi-Fi AP up, GeoJSON at http://%s/\n",
                 WiFi.softAPIP().toString().c_str());
   Serial.println("Listening for the backpack on channel 1...");

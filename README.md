@@ -87,6 +87,7 @@ Join the network on the phone and open the address in a browser. The answer is o
 ```
 
 - Before the first good fix the list of `features` is empty.
+- Once the drone has moved, a second feature comes first: the **trail**, a `LineString` through every kept position (6+ satellites), oldest first. Guru Maps draws it as a thin yellow line: the colour and width come from the MapCSS `<style>` in `guru-maps/fpv-tracker.ms`, because Guru Maps ignores style properties inside GeoJSON (its default for lines is a 3 pt blue line). Points closer than 3 m to the previous one are skipped, so GPS noise on a standing drone does not draw a knot. The trail holds the last 500 points (about 8 KB of RAM) and starts empty after a reset.
 - Coordinates are `[longitude, latitude]` (GeoJSON order).
 - `age` is the seconds since that fix arrived; with the drone off it keeps growing while the point stays put.
 - The phone has no internet while it is on this network, so download the offline map in advance.
@@ -157,7 +158,7 @@ src/main.cpp            firmware: setup, loop, printing
 src/espnow_rx.*         Wi-Fi sniffing, filter, UID lock, ring buffer (board-specific)
 src/ap_server.*         Wi-Fi access point and the tiny HTTP server (board-specific)
 lib/elrs_telem/         portable logic, no Arduino: MSP v2, CRSF, ESP-NOW frame parser,
-                        track (last good fix), geojson (builds the answer)
+                        track (last good fix), trail (flown path), geojson (builds the answer)
 test/host/              tests for lib/elrs_telem, run on the computer
 ```
 
