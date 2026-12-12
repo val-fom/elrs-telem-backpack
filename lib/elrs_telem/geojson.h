@@ -23,10 +23,9 @@ namespace geojson {
 // Only the point, no trail.
 size_t build(const track::LastFix& fix, uint32_t nowMs, char* out, size_t cap);
 
-// How the trail line looks. "stroke" and "stroke-width" are the usual
-// simplestyle property names for line colour and width.
-constexpr char TRAIL_COLOR[] = "#FFD600";  // yellow
-constexpr int TRAIL_WIDTH = 2;
+// The trail's colour and width are not in the GeoJSON: Guru Maps ignores
+// style properties there and takes them from MapCSS in the .ms source file
+// (guru-maps/fpv-tracker.ms).
 
 // The full answer, trail included, can be ~15 KB: too big to build in one
 // buffer on the stack. stream() hands it out in pieces of at most CHUNK

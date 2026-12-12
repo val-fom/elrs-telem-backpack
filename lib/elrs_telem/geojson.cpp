@@ -92,12 +92,9 @@ void stream(const track::LastFix& fix, const trail::Trail& trail,
   bool first = true;
 
   if (trail.size() >= 2) {  // a line needs at least two points
-    snprintf(tmp, sizeof(tmp),
-             "{\"type\":\"Feature\",\"properties\":{\"name\":\"FPV trail\","
-             "\"stroke\":\"%s\",\"stroke-width\":%d},"
-             "\"geometry\":{\"type\":\"LineString\",\"coordinates\":[",
-             TRAIL_COLOR, TRAIL_WIDTH);
-    out.put(tmp);
+    out.put(
+        "{\"type\":\"Feature\",\"properties\":{\"name\":\"FPV trail\"},"
+        "\"geometry\":{\"type\":\"LineString\",\"coordinates\":[");
     for (size_t i = 0; i < trail.size(); ++i) {
       const trail::Point p = trail.at(i);
       const int n = snprintf(tmp, sizeof(tmp), "%s[%.7f,%.7f]",
