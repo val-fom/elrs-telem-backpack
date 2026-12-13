@@ -12,7 +12,8 @@
 // Because we listen to everything, we never need the bind phrase.
 namespace rx {
 
-void begin();
+// Returns false if the radio could not be set up (then nothing is heard).
+bool begin();
 
 // Copies the oldest unread MSP frame into buf. Returns its length, or 0 if
 // there is nothing new. Call from loop().

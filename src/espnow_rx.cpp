@@ -68,17 +68,20 @@ void onPacket(void* buf, wifi_promiscuous_pkt_type_t type) {
 
 }  // namespace
 
-void begin() {
+bool begin() {
   // AP+STA: ap::begin() adds the access point on the same radio.
-  WiFi.mode(WIFI_AP_STA);
+  if (!WiFi.mode(WIFI_AP_STA)) return false;
   WiFi.disconnect();
 
-  esp_wifi_set_promiscuous_rx_cb(&onPacket);
+  // Each esp_wifi_* call returns ESP_OK on success. Stop at the first
+  // failure: without promiscuous mode on our channel we hear nothing.
+  if (esp_wifi_set_promiscuous_rx_cb(&onPacket) != ESP_OK) return false;
   wifi_promiscuous_filter_t filter;
   filter.filter_mask = WIFI_PROMIS_FILTER_MASK_MGMT;  // ESP-NOW = management
-  esp_wifi_set_promiscuous_filter(&filter);
-  esp_wifi_set_channel(CHANNEL, WIFI_SECOND_CHAN_NONE);
-  esp_wifi_set_promiscuous(true);
+  if (esp_wifi_set_promiscuous_filter(&filter) != ESP_OK) return false;
+  if (esp_wifi_set_channel(CHANNEL, WIFI_SECOND_CHAN_NONE) != ESP_OK)
+    return false;
+  return esp_wifi_set_promiscuous(true) == ESP_OK;
 }
 
 size_t take(uint8_t* buf, size_t bufLen) {

@@ -40,7 +40,7 @@ pio device monitor      # serial output, Ctrl+C to exit
 
 In VS Code the same actions are the ✓ (Build), → (Upload) and 🔌 (Monitor) buttons in the bottom status bar.
 
-Expected result: the blue LED blinks twice a second, and the monitor shows
+Expected result: the blue LED plays the boot pattern (see [LED states](#led-states)), and the monitor shows
 
 ```
 elrs-telem-backpack: hello
@@ -63,6 +63,21 @@ LIVE GPS: lat 50.4501234 lon 30.5234000, 0.0 km/h, hdg 0.0, alt 120 m, 9 sats
 - **Trust a position only with enough satellites.** With 0 satellites the GPS module sends garbage. It is printed, but marked `[ignored]`; a position with 6 or more satellites is marked `[kept]` and becomes the last known position.
 - Heading is unreliable at a standstill (it jumps around at ~0 km/h), so it is not served.
 - If `frames` stays 0 with the radio on: check *Telemetry = ESPNOW*, and that the radio and the backpack are powered.
+
+#### LED states
+
+The blue LED on the board shows what is happening right now, so the box can be checked without a laptop:
+
+| State | When | LED |
+|---|---|---|
+| Boot | after power-on / reset | on during start-up, then on for 1 s and 3 fast flashes |
+| Waiting | no frames from the backpack for 3 s (radio off, out of range) | slow blink: 1 s on, 1 s off |
+| No good fix | frames arrive, but the last GPS point had fewer than 6 satellites, or the last good one is older than 20 s | double blink every 2 s |
+| Good fix | the last GPS point was kept (6+ satellites) | solid on |
+| GPS point | on top of the states above, for each GPS point | a short flash (a short gap when solid on) |
+| Fault | the radio could not be set up for listening | fast blink, 5 times a second |
+
+The board keeps the last good position even when the LED goes back to *Waiting*: the LED shows the current state, the map shows the last known position.
 
 **Known limit:** the board locks onto the *first* backpack it hears. If another pilot's radio is on nearby at that moment, reset the board with only your radio on.
 
