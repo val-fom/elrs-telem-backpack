@@ -5,7 +5,7 @@
 //
 // Lives in RAM only, so a reset starts a new trail. A fixed-size ring
 // buffer: when it is full, the oldest point makes room for the new one, so
-// the memory use never grows (CAPACITY * 16 bytes, about 8 KB).
+// the memory use never grows (CAPACITY * 16 bytes, about 16 KB).
 //
 // A drone standing still still "moves" by a metre or two (GPS noise).
 // Points closer than MIN_STEP_M to the previous one are skipped, so a drone
@@ -13,7 +13,7 @@
 
 namespace trail {
 
-constexpr size_t CAPACITY = 500;
+constexpr size_t CAPACITY = 1000;
 constexpr double MIN_STEP_M = 3.0;
 
 struct Point {

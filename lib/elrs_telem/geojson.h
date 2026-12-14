@@ -27,7 +27,7 @@ size_t build(const track::LastFix& fix, uint32_t nowMs, char* out, size_t cap);
 // style properties there and takes them from MapCSS in the .ms source file
 // (guru-maps/fpv-tracker.ms).
 
-// The full answer, trail included, can be ~15 KB: too big to build in one
+// The full answer, trail included, can be ~30 KB: too big to build in one
 // buffer on the stack. stream() hands it out in pieces of at most CHUNK
 // bytes; the web server sends each piece as soon as it is ready.
 constexpr size_t CHUNK = 512;

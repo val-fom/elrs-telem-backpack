@@ -73,7 +73,7 @@ static void testStream() {
   CHECK(c.text.find("}},{") != std::string::npos);  // two features, one comma
   CHECK(balanced(c.text));
 
-  // A full trail: ~15 KB, handed out in pieces of at most CHUNK bytes.
+  // A full trail: ~30 KB, handed out in pieces of at most CHUNK bytes.
   t.clear();
   for (size_t i = 0; i < trail::CAPACITY; ++i) t.add(12.0 + i * 0.001, 23.0);
   Sink d;
